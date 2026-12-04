@@ -1,0 +1,31 @@
+name: Kyurem database health
+
+on:
+  schedule:
+    - cron: '17 */8 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/kyurem-health.yml'
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify database response
+        env:
+          HEALTH_URL: https://acxsrfitmphpgaybyzjm.supabase.co/rest/v1/rpc/kyurem_health_check
+          # This is the same public, anonymous key used by the website.
+          PUBLISHABLE_KEY: sb_publishable_vLIePlZML5oPGM9WE8h26g_e5WBqfVa
+        run: |
+          response=$(curl --fail --silent --show-error --max-time 15 --retry 2 \
+            --header "apikey: $PUBLISHABLE_KEY" "$HEALTH_URL")
+          if [[ "$response" != "1" ]]; then
+            echo "::error::The database did not return the expected health response."
+            exit 1
+          fi
+          echo "Database health check passed."
